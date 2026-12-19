@@ -53,10 +53,15 @@ export default function CreatePost() {
     setError("");
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-    const imagePath = `${Date.now()}-${safeName}`;
     let uploadedImage = false;
+    let imagePath = "";
 
     try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error("Please sign in to create a post.");
+
+      imagePath = `${user.id}/${Date.now()}-${safeName}`;
       const { error: uploadError } = await supabase.storage
         .from("posts")
         .upload(imagePath, file, { contentType: file.type });
@@ -84,7 +89,7 @@ export default function CreatePost() {
       if (uploadedImage) {
         try {
           const { error: cleanupError } = await supabase.storage
-            .from("images")
+            .from("posts")
             .remove([imagePath]);
           if (cleanupError) {
             console.error("Could not remove the unused uploaded image:", cleanupError);
